@@ -29,7 +29,7 @@ echo "pinned Go version: $pin"
 if [ "$latest" = 1 ]; then
   line=$(printf '%s\n' "$pin" | sed -E 's/^go([0-9]+\.[0-9]+)\..*$/\1/')
   versions=$(curl --fail --silent --show-error --retry 3 --retry-all-errors 'https://go.dev/dl/?mode=json&include=all')
-  newest=$(printf '%s' "$versions" | jq -r '.[].version' | grep -E "^go${line//./\\.}\.[0-9]+$" | sort -V | tail -1)
+  newest=$(printf '%s' "$versions" | jq -r '.[].version' | grep -E "^go${line//./\\.}\.[0-9]+$" | sort -V | tail -1 || true)
   if [ -z "$newest" ]; then
     echo "FAIL: found no go$line release at go.dev/dl" >&2
     exit 1
@@ -40,6 +40,8 @@ if [ "$latest" = 1 ]; then
     echo "$pin is the newest patch of Go $line"
   fi
 fi
+
+[ -d "$dist" ] || { echo "FAIL: $dist is not a folder; build the release binaries first" >&2; exit 1; }
 
 seen=""
 for arch in amd64 arm64; do

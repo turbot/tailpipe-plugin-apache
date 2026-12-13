@@ -1,8 +1,8 @@
 # What a change to the Tailpipe Apache plugin must run and show before an agent's PR counts as done.
 #
 # Left out on purpose:
-# - `GOOS=linux` on lint, which some Go repos set: the plugin links DuckDB through cgo, and a cross
-#   build cannot compile it, so lint would fail to type-check.
+# - `GOOS=linux` on lint, which some Go repos set: the plugin has no cgo code now, so it would work, but it
+#   would only lint what the host's own build already does.
 # - Collecting real Apache logs: it reads log files from the machine's own tailpipe config. The
 #   format tests under tables/ are the proof.
 

@@ -10,11 +10,12 @@ trap 'rm -rf "$work"' EXIT
 pin=$(awk '$1 == "toolchain" { print $2 }' go.mod)
 failures=0
 
-# build <dist> <arch> [env...]: builds the plugin for linux/<arch> into the folder GoReleaser would use.
+# build <dist> <arch> [env...]: builds the plugin for linux/<arch> into the folder GoReleaser would use, on the toolchain go.mod
+# pins (GOTOOLCHAIN=auto, as .goreleaser.yml sets; a runner that set up Go has GOTOOLCHAIN=local), unless an env argument says otherwise.
 build() {
   local dist=$1 arch=$2; shift 2
   mkdir -p "$dist/plugin-linux-${arch}_linux_$arch"
-  env "$@" GOOS=linux GOARCH="$arch" go build -o "$dist/plugin-linux-${arch}_linux_$arch/tailpipe-plugin-apache.plugin" .
+  env GOTOOLCHAIN=auto "$@" GOOS=linux GOARCH="$arch" go build -o "$dist/plugin-linux-${arch}_linux_$arch/tailpipe-plugin-apache.plugin" .
 }
 
 # expect <name> <pass|fail> <dist>: runs the check on a dist folder and compares its exit status.

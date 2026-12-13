@@ -43,6 +43,13 @@ jobs:
 
       # The snapshot is what the tag's publish builds, without publishing it: every build is pure Go (cgo off), so it needs no
       # cross-compile image.
+      # Set up Go as the shared publish does: an older patch than the pin with GOTOOLCHAIN=local, so the snapshot shows the release
+      # config switches to the pinned toolchain.
+      - name: Set up Go as the publish does
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.26.0
+
       - name: Build a snapshot, publishing nothing
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:

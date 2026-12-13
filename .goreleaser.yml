@@ -1,6 +1,8 @@
 # Every build is pure Go: cgo is off, so the Linux binaries are static and run on any Linux whatever its glibc.
 # .github/scripts/check-release-binaries.sh checks that of the built binaries, in test-pr and test-candidate.
-# The Go version is the one go.mod's `toolchain` line pins.
+# The Go version is the one go.mod's `toolchain` line pins. actions/setup-go exports GOTOOLCHAIN=local, which ignores that line
+# and builds with the runner's own Go (the shared publish installs an older patch), so each build sets GOTOOLCHAIN=auto to take
+# the toolchain line again.
 before:
   hooks:
     - go mod tidy
@@ -13,6 +15,7 @@ builds:
       - amd64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
@@ -26,6 +29,7 @@ builds:
       - arm64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
@@ -39,6 +43,7 @@ builds:
       - arm64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
@@ -52,6 +57,7 @@ builds:
       - amd64
     env:
       - CGO_ENABLED=0
+      - GOTOOLCHAIN=auto
     flags:
       - -tags=netgo
     ldflags:
