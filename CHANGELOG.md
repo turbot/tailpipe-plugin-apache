@@ -1,3 +1,18 @@
+## [0.4.0] - 2026-12-14
+
+### Security
+
+- Bump github.com/turbot/tailpipe-plugin-sdk from 0.9.2 to 0.9.5. (#55)
+- Updates three Go libraries (compress, grpc and oras-go) to versions that fix known security issues. (#64)
+
+### Improvements
+
+- The plugin now ships as a static, pure-Go binary that runs on older Linux such as Rocky Linux 8. (#71)
+
+### Bug fixes
+
+- The plugin is now built on Tailpipe plugin SDK v0.10.1 and Go 1.26. (#62)
+
 ## v0.3.1 [2025-07-28]
 
 _Dependencies_
