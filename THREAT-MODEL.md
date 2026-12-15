@@ -16,7 +16,7 @@ shell command and holds no credential.
 | Asset | Why it matters |
 | --- | --- |
 | The published plugin binaries and the OCI image on GHCR | Users run them on their own machines with the rights of their own `tailpipe`. A tampered release runs as the user. |
-| The release App's private key, and the other named secrets of the shared release workflows | They let a workflow cut a tag, a GitHub Release and a publish. This repo does not hold them: they are organisation secrets handed only to the Shipyard release call. |
+| The release App's private key, and the other named secrets of the shared release workflows | They let a workflow cut a tag, a GitHub Release and a publish. The repo's workflows read them as secrets without a protected environment, so any workflow in the repo can be handed them; the release call names the ones it takes (see boundary 4). |
 | Users' log data | Access logs hold client IP addresses, usernames, request URIs, referers and user agents. The plugin must not send them anywhere or let a line change what the plugin does. |
 
 ## Boundaries and their controls
@@ -54,8 +54,9 @@ be able to break the parser or the process.
 
 - Literal text in the layout is quoted with `regexp.QuoteMeta`, so a dot, a bracket or a star in the layout
   matches itself and is never a pattern.
-- Only the tokens in the plugin's token table are accepted. An unknown token is refused with an error
-  (`unsupported token in format`) before any line is read.
+- Only the tokens in the plugin's token table are accepted. A token the layout parser recognises (a `%` followed by a
+  letter, or `%<`, `%>` or `%{...}` and a letter) that is not in the table is refused with an error
+  (`unsupported token in format`) before any line is read. Any other text stays quoted literal text.
 - The converted layout is anchored at the start of the line, and the result is compiled by Go's RE2 engine, which
   rejects a pattern it cannot compile.
 
@@ -72,7 +73,7 @@ sets up.
 
 - The channel is local to the machine and to the user who runs `tailpipe`. The plugin's own code opens no
   listening port and makes no outbound connection. (The SDK's profiling mode, switched on only by the
-  `TAILPIPE_DEBUG` variable, listens on `localhost`.)
+  `TAILPIPE_PPROF` variable, listens on `localhost`.)
 - The plugin reads only the artifacts (files) `tailpipe` gives it, as the user's own configuration says.
 - The wire format and the handshake belong to the Tailpipe plugin SDK, which the plugin pins in `go.mod`;
   dependency updates, including security fixes, come through pull requests.
@@ -98,13 +99,22 @@ Release and the merge-back) runs centrally in the Shipyard release workflows, as
 - Pull requests run the `test-pr` workflow, with `contents: read`, no secret, `persist-credentials: false` and
   actions pinned to a full commit. The candidate test of a release branch also uses no secret and no
   environment, and publishes nothing.
+- `shipyard-pr.yml` runs on `pull_request_target` and on a slash comment on a pull request, so it does start for any
+  pull request. Its rights are the ones listed in the file (`pull-requests`, `issues`, `statuses` and `actions`
+  write, `id-token` write); what the shared workflow it calls does with them is decided in that repository, not here.
 - `.goreleaser.yml` builds with cgo off, and `test-pr` and the candidate test check that the Linux binaries are
   static and built with the Go version that `go.mod` pins.
 - `shipyard-release.yml` and `shipyard-pr.yml` are identical in every repo and are not edited here.
 
-**Residual risk.** `add-issue-to-project.yml`, `sync-labels.yml` and `stale.yml` call shared workflows from
-`turbot/steampipe-workflows` at `@main`, and the first also passes `secrets: inherit`. They run on issue events and
-on a schedule, never on code from a pull request, but they follow whatever `main` of that repository becomes.
+**Residual risk.**
+
+- `add-issue-to-project.yml`, `sync-labels.yml` and `stale.yml` call shared workflows from
+  `turbot/steampipe-workflows` at `@main`, so they follow whatever `main` of that repository becomes. The first
+  also passes `secrets: inherit`, which hands that workflow every secret the repo can read, the release App key
+  included, on each opened issue. They run on issue events and on a schedule, never on code from a pull request.
+- `shipyard-pr.yml` and `shipyard-release.yml` call `turbot/shipyard-workflows` at the `@v0` tag, which moves, and the
+  release call hands its named secrets to that code. Their pull request triggers carry no actor gate; the gate is
+  on push and dispatch only.
 
 ### 5. Agent runs
 
@@ -113,8 +123,8 @@ log samples, which are untrusted, and they hold the rights of their own token.
 
 **Controls.**
 
-- Guard hooks in `.claude/settings.json` stop a run from removing a human hold label and from editing outside its
-  own checkout.
+- Guard hooks in `.claude/settings.json` stop a run from removing a human hold label and, when `FLEET_CHECKOUT` is
+  set, from editing outside its own checkout. They act only where the fleet's scripts are installed.
 - The gate manifest (`.claude/fleet/gates.yml`) lists commands a run may never run (`never_run`): releases and
   tags, `goreleaser`, `make`, `tailpipe collect` and the plugin install commands, the web server's own binaries and
   `go clean`.
