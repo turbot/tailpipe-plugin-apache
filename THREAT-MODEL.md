@@ -113,8 +113,8 @@ Release and the merge-back) runs centrally in the Shipyard release workflows, as
   also passes `secrets: inherit`, which hands that workflow every secret the repo can read, the release App key
   included, on each opened issue. They run on issue events and on a schedule, never on code from a pull request.
 - `shipyard-pr.yml` and `shipyard-release.yml` call `turbot/shipyard-workflows` at the `@v0` tag, which moves, and the
-  release call hands its named secrets to that code. Their pull request triggers carry no actor gate; the gate is
-  on push and dispatch only.
+  release call hands its named secrets to that code. `shipyard-pr.yml` has no actor gate on any trigger, and
+  `shipyard-release.yml` gates only its push and dispatch runs.
 
 ### 5. Agent runs
 
