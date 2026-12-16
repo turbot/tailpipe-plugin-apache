@@ -16,7 +16,7 @@ shell command and holds no credential.
 | Asset | Why it matters |
 | --- | --- |
 | The published plugin binaries and the OCI image on GHCR | Users run them on their own machines with the rights of their own `tailpipe`. A tampered release runs as the user. |
-| The release App's private key, and the other named secrets of the shared release workflows | They let a workflow cut a tag, a GitHub Release and a publish. The repo's workflows read them as secrets without a protected environment, so any workflow in the repo can be handed them; the release call names the ones it takes (see boundary 4). |
+| The release App's private key, and the other named secrets of the shared release workflows | They let a workflow cut a tag, a GitHub Release and a publish. The repo's workflows read them as secrets; the release call names the ones it takes (see boundary 4). |
 | Users' log data | Access logs hold client IP addresses, usernames, request URIs, referers and user agents. The plugin must not send them anywhere or let a line change what the plugin does. |
 
 ## Boundaries and their controls
@@ -105,16 +105,6 @@ Release and the merge-back) runs centrally in the Shipyard release workflows, as
 - `.goreleaser.yml` builds with cgo off, and `test-pr` and the candidate test check that the Linux binaries are
   static and built with the Go version that `go.mod` pins.
 - `shipyard-release.yml` and `shipyard-pr.yml` are identical in every repo and are not edited here.
-
-**Residual risk.**
-
-- `add-issue-to-project.yml`, `sync-labels.yml` and `stale.yml` call shared workflows from
-  `turbot/steampipe-workflows` at `@main`, so they follow whatever `main` of that repository becomes. The first
-  also passes `secrets: inherit`, which hands that workflow every secret the repo can read, the release App key
-  included, on each opened issue. They run on issue events and on a schedule, never on code from a pull request.
-- `shipyard-pr.yml` and `shipyard-release.yml` call `turbot/shipyard-workflows` at the `@v0` tag, which moves, and the
-  release call hands its named secrets to that code. `shipyard-pr.yml` has no actor gate on any trigger, and
-  `shipyard-release.yml` gates only its push and dispatch runs.
 
 ### 5. Agent runs
 
