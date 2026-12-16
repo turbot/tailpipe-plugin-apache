@@ -95,13 +95,10 @@ Release and the merge-back) runs centrally in the Shipyard release workflows, as
   actor ids or a non-bot actor, and only when the triggering actor is the actor or not a bot. It starts with
   `permissions: {}` and grants each job only the rights it needs.
 - The release workflow passes its secrets by name (`RELEASE_APP_PRIVATE_KEY` and the other names listed in the
-  file), never by `secrets: inherit`. The plugin holds no key and no `release` environment of its own.
+  file), never by `secrets: inherit`. The plugin holds no key of its own.
 - Pull requests run the `test-pr` workflow, with `contents: read`, no secret, `persist-credentials: false` and
   actions pinned to a full commit. The candidate test of a release branch also uses no secret and no
   environment, and publishes nothing.
-- `shipyard-pr.yml` runs on `pull_request_target` and on a slash comment on a pull request, so it does start for any
-  pull request. Its rights are the ones listed in the file (`pull-requests`, `issues`, `statuses` and `actions`
-  write, `id-token` write); what the shared workflow it calls does with them is decided in that repository, not here.
 - `.goreleaser.yml` builds with cgo off, and `test-pr` and the candidate test check that the Linux binaries are
   static and built with the Go version that `go.mod` pins.
 - `shipyard-release.yml` and `shipyard-pr.yml` are identical in every repo and are not edited here.
